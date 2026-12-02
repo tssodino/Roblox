@@ -1,0 +1,24 @@
+local drawing = {}
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.IgnoreGuiInset = true
+ScreenGui.Parent = game:GetService("CoreGui")
+
+drawing.new = function(instance)
+    local object
+
+    if instance == "Line" then
+    end
+
+    function object:Remove()
+        object:Destroy()
+    end
+
+    return object
+end
+
+drawing.remove = function()
+    ScreenGui:Destroy()
+end
+
+return drawing
