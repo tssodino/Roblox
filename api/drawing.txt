@@ -1,20 +1,106 @@
 local drawing = {}
 
+drawing.__CLASSES = {}
+drawing.__OBJECT_CACHE = {}
+
 local ScreenGui = Instance.new("ScreenGui")
 ScreenGui.IgnoreGuiInset = true
 ScreenGui.Parent = game:GetService("CoreGui")
 
-drawing.new = function(instance)
-    local object
+function drawing:Create(class, properties)
+    local object = Instance.new(class)
 
-    if instance == "Line" then
-    end
-
-    function object:Remove()
-        object:Destroy()
+    for i, v in properties do
+        object[i] = v
     end
 
     return object
+end
+
+drawing.updateClass = function(object, from, to, thickness)
+    local center = (from + to) / 2
+    local offset = to - from
+    local a = math.floor(thickness / 2)
+
+    object.Position = UDim2.fromOffset(center.X + a, center.Y + a)
+    object.Size = UDim2.fromOffset(offset.Magnitude, thickness)
+    object.Rotation = math.atan2(offset.Y, offset.X) * 180 / math.pi
+end
+
+drawing.new = function(class)
+    if not drawing.__CLASSES[class] then
+        error("not vaild")
+    end
+
+    return drawing.__CLASSES[class].new()
+end
+
+local line = {}
+
+drawing.__CLASSES["Line"] = line
+
+function line.new()
+    local object = setmetatable({
+        __PROPERTIES = {
+            Color = Color3.fromRGB(0, 0, 0),
+            From = Vector2.zero,
+            To = Vector2.zero,
+            Thickness = 1,
+            Transparency = 1,
+            ZIndex = 0,
+            Visible = false,
+        },
+        __OBJECT = drawing:Create("Frame", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+            Position = UDim2.new(0, 0, 0, 0),
+            Size = UDim2.new(0, 0, 0, 0),
+            BorderSizePixel = 0,
+            ZIndex = 0,
+            Visible = false,
+            Parent = ScreenGui,
+        }),
+    }, line)
+
+    table.insert(drawing.__OBJECT_CACHE, object)
+
+    return object
+end
+
+function line:__index(property)
+    local value = self.__PROPERTIES[property]
+  
+    return value or line[property]
+end
+
+function line:__newindex(property, value)
+    if not ScreenGui then
+        return
+    end
+
+    local Properties = self.__PROPERTIES
+    Properties[property] = value
+
+    if property == "Color" then
+        self.__OBJECT.BackgroundColor3 = value
+    elseif property == "From" then
+        drawing.updateClass(self.__OBJECT, Properties.From, Properties.To, Properties.Thickness)
+    elseif property == "To" then
+        drawing.updateClass(self.__OBJECT, Properties.From, Properties.To, Properties.Thickness)
+    elseif property == "Thickness" then
+        local object = self.__OBJECT
+        object.Size = UDim2.fromOffset(object.AbsoluteSize.X, math.max(value, 1))
+    elseif property == "Transparency" then
+        self.__OBJECT.Transparency = math.clamp(1 - value, 0, 1)
+    elseif property == "Visible" then
+        self.__OBJECT.Visible = value
+    elseif property == "ZIndex" then
+        self.__OBJECT.ZIndex = value
+    end
+end
+
+function line.remove()
+    drawing.__OBJECT_CACHE.__OBJECT:Destroy()
 end
 
 drawing.remove = function()
